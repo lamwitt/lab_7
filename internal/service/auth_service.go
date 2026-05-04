@@ -15,8 +15,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
-	"gorm.io/gorm"
 
 	"books-api/internal/cache"
 	"books-api/internal/config"
@@ -54,7 +54,7 @@ func NewAuthService(
 
 func (s *AuthService) Register(d *dto.RegisterDTO) (*models.User, error) {
 	existing, err := s.userRepo.FindByEmail(d.Email)
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, err
 	}
 	if existing != nil {
@@ -76,7 +76,7 @@ func (s *AuthService) Register(d *dto.RegisterDTO) (*models.User, error) {
 func (s *AuthService) Login(d *dto.LoginDTO) (string, string, error) {
 	user, err := s.userRepo.FindByEmail(d.Email)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return "", "", ErrInvalidCredentials
 		}
 		return "", "", err

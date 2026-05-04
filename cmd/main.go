@@ -26,7 +26,6 @@ import (
 	"books-api/internal/database"
 	"books-api/internal/repository"
 	"books-api/internal/service"
-	"books-api/migrations"
 )
 
 func main() {
@@ -36,11 +35,11 @@ func main() {
 
 	db, err := database.Connect(cfg)
 	if err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
+		log.Fatalf("Failed to connect to MongoDB: %v", err)
 	}
 
-	if err := database.RunMigrations(cfg, migrations.FS); err != nil {
-		log.Fatalf("Failed to run migrations: %v", err)
+	if err := database.CreateIndexes(db); err != nil {
+		log.Fatalf("Failed to create indexes: %v", err)
 	}
 
 	cacheSvc := cache.NewCacheService(cfg)

@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -9,12 +8,9 @@ import (
 )
 
 type Config struct {
-	DBHost     string
-	DBPort     string
-	DBUser     string
-	DBPassword string
-	DBName     string
-	Port       string
+	MongoURI    string
+	MongoDBName string
+	Port        string
 
 	JWTAccessSecret  string
 	JWTRefreshSecret string
@@ -35,12 +31,9 @@ type Config struct {
 
 func Load() *Config {
 	return &Config{
-		DBHost:     getEnv("DB_HOST", "localhost"),
-		DBPort:     getEnv("DB_PORT", "5432"),
-		DBUser:     getEnv("DB_USER", "student"),
-		DBPassword: getEnv("DB_PASSWORD", "student_secure_password"),
-		DBName:     getEnv("DB_NAME", "wp_labs"),
-		Port:       getEnv("PORT", "4200"),
+		MongoURI:    getEnv("MONGO_URI", "mongodb://localhost:27017"),
+		MongoDBName: getEnv("MONGO_DB", "wp_labs"),
+		Port:        getEnv("PORT", "4200"),
 
 		JWTAccessSecret:  getEnv("JWT_ACCESS_SECRET", "change_me_access_secret"),
 		JWTRefreshSecret: getEnv("JWT_REFRESH_SECRET", "change_me_refresh_secret"),
@@ -58,20 +51,6 @@ func Load() *Config {
 		RedisPassword: getEnv("REDIS_PASSWORD", ""),
 		CacheTTL:      getEnvInt("CACHE_TTL_DEFAULT", 300),
 	}
-}
-
-func (c *Config) DSN() string {
-	return fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		c.DBHost, c.DBPort, c.DBUser, c.DBPassword, c.DBName,
-	)
-}
-
-func (c *Config) DatabaseURL() string {
-	return fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=disable",
-		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName,
-	)
 }
 
 func getEnv(key, defaultValue string) string {

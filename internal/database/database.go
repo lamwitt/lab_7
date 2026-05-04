@@ -1,46 +1,69 @@
 package database
 
 import (
+	"context"
 	"fmt"
-	"io/fs"
 	"log"
+	"time"
 
-	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/postgres"
-	"github.com/golang-migrate/migrate/v4/source/iofs"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 
 	"books-api/internal/config"
 )
 
-func Connect(cfg *config.Config) (*gorm.DB, error) {
-	db, err := gorm.Open(postgres.Open(cfg.DSN()), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
-	})
+func Connect(cfg *config.Config) (*mongo.Database, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	client, err := mongo.Connect(ctx, options.Client().ApplyURI(cfg.MongoURI))
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect to database: %w", err)
+		return nil, fmt.Errorf("failed to connect to MongoDB: %w", err)
 	}
-	return db, nil
+
+	if err := client.Ping(ctx, nil); err != nil {
+		return nil, fmt.Errorf("failed to ping MongoDB: %w", err)
+	}
+
+	log.Println("Connected to MongoDB successfully")
+	return client.Database(cfg.MongoDBName), nil
 }
 
-func RunMigrations(cfg *config.Config, migrationsFS fs.FS) error {
-	d, err := iofs.New(migrationsFS, ".")
+// CreateIndexes создаёт индексы для обеспечения уникальности и производительности запросов
+func CreateIndexes(db *mongo.Database) error {
+	ctx := context.Background()
+
+	_, err := db.Collection("users").Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: "email", Value: 1}},
+			Options: options.Index().SetUnique(true).SetSparse(true),
+		},
+		{
+			Keys:    bson.D{{Key: "yandexId", Value: 1}},
+			Options: options.Index().SetUnique(true).SetSparse(true),
+		},
+	})
 	if err != nil {
-		return fmt.Errorf("failed to create migration source: %w", err)
+		return fmt.Errorf("failed to create user indexes: %w", err)
 	}
 
-	m, err := migrate.NewWithSourceInstance("iofs", d, cfg.DatabaseURL())
+	_, err = db.Collection("tokens").Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{Keys: bson.D{{Key: "tokenHash", Value: 1}}},
+		{Keys: bson.D{{Key: "userId", Value: 1}}},
+	})
 	if err != nil {
-		return fmt.Errorf("failed to create migrate instance: %w", err)
-	}
-	defer m.Close()
-
-	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
-		return fmt.Errorf("failed to run migrations: %w", err)
+		return fmt.Errorf("failed to create token indexes: %w", err)
 	}
 
-	log.Println("Migrations applied successfully")
+	_, err = db.Collection("books").Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{Keys: bson.D{{Key: "userId", Value: 1}}},
+		{Keys: bson.D{{Key: "deletedAt", Value: 1}}},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to create book indexes: %w", err)
+	}
+
+	log.Println("MongoDB indexes created successfully")
 	return nil
 }

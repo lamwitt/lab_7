@@ -1,42 +1,60 @@
 package repository
 
 import (
-	"books-api/internal/models"
+	"context"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
+
+	"books-api/internal/models"
 )
 
 type TokenRepository struct {
-	db *gorm.DB
+	col *mongo.Collection
 }
 
-func NewTokenRepository(db *gorm.DB) *TokenRepository {
-	return &TokenRepository{db: db}
+func NewTokenRepository(db *mongo.Database) *TokenRepository {
+	return &TokenRepository{col: db.Collection("tokens")}
 }
 
 func (r *TokenRepository) Create(token *models.Token) error {
-	return r.db.Create(token).Error
+	_, err := r.col.InsertOne(context.Background(), token)
+	return err
 }
 
 func (r *TokenRepository) FindByHash(hash string) (*models.Token, error) {
 	var token models.Token
-	if err := r.db.Where("token_hash = ?", hash).First(&token).Error; err != nil {
+	if err := r.col.FindOne(context.Background(), bson.M{"tokenHash": hash}).Decode(&token); err != nil {
 		return nil, err
 	}
 	return &token, nil
 }
 
 func (r *TokenRepository) RevokeByID(id uuid.UUID) error {
-	return r.db.Model(&models.Token{}).Where("id = ?", id).Update("revoked", true).Error
+	_, err := r.col.UpdateOne(
+		context.Background(),
+		bson.M{"_id": id},
+		bson.M{"$set": bson.M{"revoked": true}},
+	)
+	return err
 }
 
 func (r *TokenRepository) RevokeByHash(hash string) error {
-	return r.db.Model(&models.Token{}).Where("token_hash = ?", hash).Update("revoked", true).Error
+	_, err := r.col.UpdateOne(
+		context.Background(),
+		bson.M{"tokenHash": hash},
+		bson.M{"$set": bson.M{"revoked": true}},
+	)
+	return err
 }
 
 func (r *TokenRepository) RevokeAllByUser(userID uuid.UUID) error {
-	return r.db.Model(&models.Token{}).
-		Where("user_id = ? AND revoked = false", userID).
-		Update("revoked", true).Error
+	_, err := r.col.UpdateMany(
+		context.Background(),
+		bson.M{"userId": userID, "revoked": false},
+		bson.M{"$set": bson.M{"revoked": true}},
+	)
+	return err
 }

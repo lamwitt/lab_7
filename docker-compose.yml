@@ -1,22 +1,21 @@
 version: "3.8"
 
 services:
-  postgres:
-    image: postgres:16
-    container_name: wp_labs_db
+  mongo:
+    image: mongo:6
+    container_name: wp_labs_mongo
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5432:5432"
+      - "27017:27017"
     volumes:
-      - wp_labs_postgres:/var/lib/postgresql/data
+      - wp_labs_mongo:/data/db
     networks:
       - wp_labs_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -45,15 +44,15 @@ services:
     env_file:
       - .env
     environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
+      MONGO_URI: "mongodb://${DB_USER}:${DB_PASSWORD}@mongo:27017/${DB_NAME}?authSource=admin"
+      MONGO_DB: ${DB_NAME}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       PORT: 4200
     ports:
       - "4200:4200"
     depends_on:
-      postgres:
+      mongo:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -61,7 +60,7 @@ services:
       - wp_labs_network
 
 volumes:
-  wp_labs_postgres:
+  wp_labs_mongo:
   wp_labs_redis:
 
 networks:

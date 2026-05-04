@@ -1,55 +1,78 @@
 package repository
 
 import (
-	"books-api/internal/models"
+	"context"
+	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
+
+	"books-api/internal/models"
 )
 
 type UserRepository struct {
-	db *gorm.DB
+	col *mongo.Collection
 }
 
-func NewUserRepository(db *gorm.DB) *UserRepository {
-	return &UserRepository{db: db}
+func NewUserRepository(db *mongo.Database) *UserRepository {
+	return &UserRepository{col: db.Collection("users")}
 }
 
 func (r *UserRepository) Create(user *models.User) error {
-	return r.db.Create(user).Error
+	user.ID = uuid.New()
+	user.CreatedAt = time.Now()
+	user.UpdatedAt = time.Now()
+	_, err := r.col.InsertOne(context.Background(), user)
+	return err
 }
 
 func (r *UserRepository) Save(user *models.User) error {
-	return r.db.Save(user).Error
+	user.UpdatedAt = time.Now()
+	_, err := r.col.ReplaceOne(
+		context.Background(),
+		bson.M{"_id": user.ID},
+		user,
+	)
+	return err
 }
 
 func (r *UserRepository) FindByID(id uuid.UUID) (*models.User, error) {
+	ctx := context.Background()
+	filter := bson.M{"_id": id, "deletedAt": bson.M{"$exists": false}}
 	var user models.User
-	if err := r.db.First(&user, "id = ?", id).Error; err != nil {
+	if err := r.col.FindOne(ctx, filter).Decode(&user); err != nil {
 		return nil, err
 	}
 	return &user, nil
 }
 
 func (r *UserRepository) FindByEmail(email string) (*models.User, error) {
+	ctx := context.Background()
+	filter := bson.M{"email": email, "deletedAt": bson.M{"$exists": false}}
 	var user models.User
-	if err := r.db.Where("email = ?", email).First(&user).Error; err != nil {
+	if err := r.col.FindOne(ctx, filter).Decode(&user); err != nil {
 		return nil, err
 	}
 	return &user, nil
 }
 
 func (r *UserRepository) FindByYandexID(yandexID string) (*models.User, error) {
+	ctx := context.Background()
+	filter := bson.M{"yandexId": yandexID, "deletedAt": bson.M{"$exists": false}}
 	var user models.User
-	if err := r.db.Where("yandex_id = ?", yandexID).First(&user).Error; err != nil {
+	if err := r.col.FindOne(ctx, filter).Decode(&user); err != nil {
 		return nil, err
 	}
 	return &user, nil
 }
 
 func (r *UserRepository) UpdatePassword(userID uuid.UUID, hash, salt string) error {
-	return r.db.Model(&models.User{}).Where("id = ?", userID).Updates(map[string]interface{}{
-		"password_hash": hash,
-		"salt":          salt,
-	}).Error
+	_, err := r.col.UpdateOne(
+		context.Background(),
+		bson.M{"_id": userID},
+		bson.M{"$set": bson.M{"passwordHash": hash, "salt": salt, "updatedAt": time.Now()}},
+	)
+	return err
 }

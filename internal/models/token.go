@@ -15,11 +15,11 @@ const (
 )
 
 type Token struct {
-	ID        uuid.UUID `gorm:"type:uuid;primaryKey"`
-	UserID    uuid.UUID `gorm:"type:uuid;not null;index"`
-	TokenHash string    `gorm:"not null;size:64;index"`
-	Type      TokenType `gorm:"not null;size:20"`
-	ExpiresAt time.Time `gorm:"not null"`
-	Revoked   bool      `gorm:"default:false"`
-	CreatedAt time.Time
+	ID        uuid.UUID `bson:"_id"`
+	UserID    uuid.UUID `bson:"userId"`
+	TokenHash string    `bson:"tokenHash"`
+	Type      TokenType `bson:"type"`
+	ExpiresAt time.Time `bson:"expiresAt"`
+	Revoked   bool      `bson:"revoked"`
+	CreatedAt time.Time `bson:"createdAt"`
 }

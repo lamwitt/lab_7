@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
+	"go.mongodb.org/mongo-driver/mongo"
 
 	"books-api/internal/cache"
 	"books-api/internal/config"
@@ -99,7 +99,7 @@ func (s *BookService) GetByID(userID, bookID uuid.UUID) (*models.Book, error) {
 
 	book, err := s.repo.FindByID(bookID)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, ErrNotFound
 		}
 		return nil, err
