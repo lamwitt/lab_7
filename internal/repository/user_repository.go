@@ -76,3 +76,13 @@ func (r *UserRepository) UpdatePassword(userID uuid.UUID, hash, salt string) err
 	)
 	return err
 }
+
+func (r *UserRepository) UpdateProfile(userID uuid.UUID, fields bson.M) error {
+	fields["updatedAt"] = time.Now()
+	_, err := r.col.UpdateOne(
+		context.Background(),
+		bson.M{"_id": userID},
+		bson.M{"$set": fields},
+	)
+	return err
+}

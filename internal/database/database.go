@@ -64,6 +64,14 @@ func CreateIndexes(db *mongo.Database) error {
 		return fmt.Errorf("failed to create book indexes: %w", err)
 	}
 
+	_, err = db.Collection("files").Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{Keys: bson.D{{Key: "userId", Value: 1}}},
+		{Keys: bson.D{{Key: "deletedAt", Value: 1}}},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to create file indexes: %w", err)
+	}
+
 	log.Println("MongoDB indexes created successfully")
 	return nil
 }

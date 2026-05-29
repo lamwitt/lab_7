@@ -1,0 +1,911 @@
+basePath: /
+definitions:
+  dto.CreateBookDTO:
+    properties:
+      author:
+        example: Михаил Булгаков
+        maxLength: 255
+        minLength: 1
+        type: string
+      description:
+        example: Роман о добре и зле
+        type: string
+      title:
+        example: Мастер и Маргарита
+        maxLength: 255
+        minLength: 1
+        type: string
+      year:
+        example: 1967
+        maximum: 2100
+        minimum: 0
+        type: integer
+    required:
+    - author
+    - title
+    type: object
+  dto.ErrorResponse:
+    properties:
+      error:
+        example: error description
+        type: string
+    type: object
+  dto.FileResponseDTO:
+    properties:
+      createdAt:
+        example: "2024-01-01T10:00:00Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      mimetype:
+        example: image/jpeg
+        type: string
+      originalName:
+        example: photo.jpg
+        type: string
+      size:
+        example: 204800
+        type: integer
+    type: object
+  dto.ForgotPasswordDTO:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+    required:
+    - email
+    type: object
+  dto.LoginDTO:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: password123
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  dto.MessageResponse:
+    properties:
+      message:
+        example: success
+        type: string
+    type: object
+  dto.PatchBookDTO:
+    properties:
+      author:
+        example: Новый автор
+        maxLength: 255
+        minLength: 1
+        type: string
+      description:
+        example: Новое описание
+        type: string
+      title:
+        example: Новое название
+        maxLength: 255
+        minLength: 1
+        type: string
+      year:
+        example: 2000
+        maximum: 2100
+        minimum: 0
+        type: integer
+    type: object
+  dto.ProfileResponseDTO:
+    properties:
+      avatarFileId:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      bio:
+        example: Software engineer
+        type: string
+      createdAt:
+        example: "2024-01-01T10:00:00Z"
+        type: string
+      displayName:
+        example: John Doe
+        type: string
+      email:
+        example: user@example.com
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
+  dto.RegisterDTO:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: password123
+        minLength: 8
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  dto.ResetPasswordDTO:
+    properties:
+      password:
+        example: newpassword123
+        minLength: 8
+        type: string
+      token:
+        example: a3f1c2d4...
+        type: string
+    required:
+    - password
+    - token
+    type: object
+  dto.ResetTokenResponse:
+    properties:
+      reset_token:
+        example: a3f1c2d4e5b6...
+        type: string
+    type: object
+  dto.UpdateBookDTO:
+    properties:
+      author:
+        example: Михаил Булгаков
+        maxLength: 255
+        minLength: 1
+        type: string
+      description:
+        example: Роман о гражданской войне
+        type: string
+      title:
+        example: Белая гвардия
+        maxLength: 255
+        minLength: 1
+        type: string
+      year:
+        example: 1925
+        maximum: 2100
+        minimum: 0
+        type: integer
+    required:
+    - author
+    - title
+    type: object
+  dto.UpdateProfileDTO:
+    properties:
+      avatarFileId:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      bio:
+        example: Software engineer
+        type: string
+      displayName:
+        example: John Doe
+        type: string
+    type: object
+  dto.UserResponseDTO:
+    properties:
+      createdAt:
+        example: "2024-01-01T10:00:00Z"
+        type: string
+      email:
+        example: user@example.com
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
+  models.Book:
+    properties:
+      author:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+      userId:
+        type: string
+      year:
+        type: integer
+    type: object
+  service.PaginatedBooksResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/models.Book'
+        type: array
+      meta:
+        $ref: '#/definitions/service.PaginationMeta'
+    type: object
+  service.PaginationMeta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      totalPages:
+        type: integer
+    type: object
+host: localhost:4200
+info:
+  contact: {}
+  description: REST API для управления каталогом книг с JWT-аутентификацией, OAuth
+    2.0 (Yandex) и хранением файлов в MinIO.
+  title: Books API
+  version: "1.0"
+paths:
+  /auth/forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Генерирует одноразовый токен сброса (в продакшене отправляется
+        на email, в лабораторной возвращается в ответе).
+      parameters:
+      - description: Email пользователя
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ForgotPasswordDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ResetTokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Запрос сброса пароля
+      tags:
+      - auth
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: 'Проверяет учётные данные и устанавливает HttpOnly cookies: access_token
+        (15 мин) и refresh_token (7 дней).'
+      parameters:
+      - description: Email и пароль
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Неверные учётные данные
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Вход
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      description: Инвалидирует текущую пару токенов в базе данных и очищает cookies.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Выход из текущей сессии
+      tags:
+      - auth
+  /auth/logout-all:
+    post:
+      description: Инвалидирует все токены пользователя в базе данных. Завершает все
+        активные сессии.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Выход со всех устройств
+      tags:
+      - auth
+  /auth/oauth/{provider}:
+    get:
+      description: Перенаправляет пользователя на страницу авторизации провайдера
+        (Yandex). Генерирует и сохраняет параметр state для защиты от CSRF.
+      parameters:
+      - description: Провайдер (yandex)
+        in: path
+        name: provider
+        required: true
+        type: string
+      responses:
+        "302":
+          description: Редирект на провайдера
+        "400":
+          description: Неподдерживаемый провайдер
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Инициация OAuth входа
+      tags:
+      - oauth
+  /auth/oauth/{provider}/callback:
+    get:
+      description: 'Обрабатывает ответ от провайдера: проверяет state, обменивает
+        code на токен, находит или создаёт пользователя, устанавливает cookies.'
+      parameters:
+      - description: Провайдер (yandex)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: Код авторизации от провайдера
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: CSRF state параметр
+        in: query
+        name: state
+        required: true
+        type: string
+      responses:
+        "302":
+          description: Редирект на главную страницу
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Callback OAuth
+      tags:
+      - oauth
+  /auth/refresh:
+    post:
+      description: Выдаёт новую пару access/refresh токенов по действующему refresh_token
+        cookie. Старый refresh токен инвалидируется.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageResponse'
+        "401":
+          description: Refresh токен отсутствует или недействителен
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Обновление токенов
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Создаёт новый аккаунт. Пароль хранится в виде bcrypt-хеша с солью.
+      parameters:
+      - description: Email и пароль
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.UserResponseDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "409":
+          description: Пользователь уже существует
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Регистрация
+      tags:
+      - auth
+  /auth/reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Устанавливает новый пароль по одноразовому токену. Завершает все
+        активные сессии.
+      parameters:
+      - description: Токен и новый пароль
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ResetPasswordDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageResponse'
+        "400":
+          description: Неверный или истёкший токен
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Сброс пароля
+      tags:
+      - auth
+  /auth/whoami:
+    get:
+      description: Возвращает данные авторизованного пользователя. Используется фронтендом
+        для проверки сессии, так как HttpOnly cookies недоступны из JavaScript.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.UserResponseDTO'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Профиль текущего пользователя
+      tags:
+      - auth
+  /books:
+    get:
+      description: Возвращает список книг текущего пользователя с пагинацией. Удалённые
+        книги не включаются.
+      parameters:
+      - default: 1
+        description: Номер страницы
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Количество на странице
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.PaginatedBooksResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список книг
+      tags:
+      - books
+    post:
+      consumes:
+      - application/json
+      description: Создаёт новую книгу и привязывает её к текущему пользователю.
+      parameters:
+      - description: Данные книги
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateBookDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Book'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Создать книгу
+      tags:
+      - books
+  /books/{id}:
+    delete:
+      description: Помечает книгу как удалённую (Soft Delete). Запись остаётся в БД,
+        но не возвращается в запросах.
+      parameters:
+      - description: UUID книги
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Книга удалена
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Мягкое удаление книги
+      tags:
+      - books
+    get:
+      description: Возвращает книгу по UUID. Возвращает 404 если книга не найдена,
+        удалена или принадлежит другому пользователю.
+      parameters:
+      - description: UUID книги
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Book'
+        "400":
+          description: Неверный формат UUID
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Получить книгу по ID
+      tags:
+      - books
+    patch:
+      consumes:
+      - application/json
+      description: Обновляет только переданные поля. Непереданные поля остаются без
+        изменений.
+      parameters:
+      - description: UUID книги
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Поля для обновления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PatchBookDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Book'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Частичное обновление книги
+      tags:
+      - books
+    put:
+      consumes:
+      - application/json
+      description: Полностью заменяет все поля книги. Все поля обязательны.
+      parameters:
+      - description: UUID книги
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новые данные книги
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateBookDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Book'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Полное обновление книги
+      tags:
+      - books
+  /files:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Загружает файл потоком в MinIO. Максимальный размер 10 MB.
+      parameters:
+      - description: Файл для загрузки
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.FileResponseDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "413":
+          description: Файл слишком большой
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Загрузка файла
+      tags:
+      - files
+  /files/{fileId}:
+    delete:
+      description: Помечает файл удалённым (Soft Delete) и удаляет объект из MinIO.
+      parameters:
+      - description: UUID файла
+        in: path
+        name: fileId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить файл
+      tags:
+      - files
+    get:
+      description: Возвращает содержимое файла потоком с заголовками Content-Type,
+        Content-Disposition, Content-Length.
+      parameters:
+      - description: UUID файла
+        in: path
+        name: fileId
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Скачать файл
+      tags:
+      - files
+  /profile:
+    get:
+      description: Возвращает профиль текущего авторизованного пользователя.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ProfileResponseDTO'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Получить профиль
+      tags:
+      - profile
+    post:
+      consumes:
+      - application/json
+      description: Обновляет displayName, bio и/или avatarFileId. При указании avatarFileId
+        файл должен принадлежать текущему пользователю.
+      parameters:
+      - description: Поля профиля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateProfileDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ProfileResponseDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Файл принадлежит другому пользователю
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Обновить профиль
+      tags:
+      - profile
+securityDefinitions:
+  CookieAuth:
+    description: HttpOnly cookie с access-токеном. Установите через POST /auth/login,
+      затем браузер будет отправлять его автоматически.
+    in: cookie
+    name: access_token
+    type: apiKey
+swagger: "2.0"

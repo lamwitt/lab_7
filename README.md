@@ -1,132 +1,85 @@
-# Books API
+﻿# Лабораторная работа №7 — MinIO Object Storage
 
-RESTful API для управления каталогом книг. Реализовано на Go с использованием Gin, GORM и PostgreSQL.
-
-## Стек
-
-- **Go 1.22** + **Gin** — HTTP-фреймворк
-- **GORM** — ORM
-- **PostgreSQL 16** — база данных
-- **golang-migrate** — миграции схемы БД
-- **Docker / Docker Compose** — контейнеризация
+REST API для управления каталогом книг с JWT-аутентификацией, OAuth 2.0 (Yandex), кешированием Redis и хранением файлов в MinIO.
 
 ## Запуск
 
-### 1. Создайте файл `.env`
-
 ```bash
 cp .env.example .env
-```
-
-### 2. Запустите через Docker Compose
-
-```bash
+# заполните .env своими значениями
 docker-compose up --build
 ```
 
-Миграции применяются автоматически при старте приложения.
+Приложение будет доступно на `http://localhost:4200`.  
+Swagger UI: `http://localhost:4200/api/docs/index.html` (при `SWAGGER_ENABLED=true`).  
+MinIO Console: `http://localhost:9001`.
 
-API будет доступно на `http://localhost:4200`.
+## Переменные окружения (.env.example)
 
-## Переменные окружения
+```env
+DB_USER=student
+DB_PASSWORD=student_secure_password
+DB_NAME=wp_labs
 
-| Переменная    | По умолчанию              | Описание               |
-|---------------|---------------------------|------------------------|
-| `DB_USER`     | `student`                 | Пользователь PostgreSQL |
-| `DB_PASSWORD` | `student_secure_password` | Пароль PostgreSQL       |
-| `DB_NAME`     | `wp_labs`                 | Имя базы данных         |
-| `DB_HOST`     | `localhost`               | Хост базы данных        |
-| `DB_PORT`     | `5432`                    | Порт базы данных        |
-| `PORT`        | `4200`                    | Порт приложения         |
+MONGO_URI=mongodb://student:student_secure_password@localhost:27017/wp_labs?authSource=admin
+MONGO_DB=wp_labs
 
-## API
+JWT_ACCESS_SECRET=change_me_access_secret
+JWT_REFRESH_SECRET=change_me_refresh_secret
+JWT_ACCESS_EXPIRATION=15m
+JWT_REFRESH_EXPIRATION=7d
 
-Базовый URL: `http://localhost:4200`
+CLIENT_ID=your_yandex_client_id
+CLIENT_SECRET=your_yandex_client_secret
+CALLBACK_URL=http://localhost:4200/auth/oauth/yandex/callback
 
-| Метод    | URI           | Описание                              | Статус успеха    |
-|----------|---------------|---------------------------------------|------------------|
-| `GET`    | `/books`      | Список книг с пагинацией              | `200 OK`         |
-| `GET`    | `/books/:id`  | Получить книгу по ID                  | `200 OK`         |
-| `POST`   | `/books`      | Создать книгу                         | `201 Created`    |
-| `PUT`    | `/books/:id`  | Полностью обновить книгу              | `200 OK`         |
-| `PATCH`  | `/books/:id`  | Частично обновить книгу               | `200 OK`         |
-| `DELETE` | `/books/:id`  | Мягкое удаление книги                 | `204 No Content` |
+SWAGGER_ENABLED=true
 
-### Пагинация (GET /books)
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=redis_secure_password
+CACHE_TTL_DEFAULT=300
 
-Query-параметры:
-
-| Параметр | Тип | По умолчанию | Описание                |
-|----------|-----|--------------|-------------------------|
-| `page`   | int | `1`          | Номер страницы (≥ 1)    |
-| `limit`  | int | `10`         | Элементов на странице (1–100) |
-
-Пример ответа:
-
-```json
-{
-  "data": [
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440000",
-      "title": "Мастер и Маргарита",
-      "author": "Михаил Булгаков",
-      "description": "Роман о добре и зле",
-      "year": 1967,
-      "createdAt": "2024-01-01T10:00:00Z",
-      "updatedAt": "2024-01-01T10:00:00Z"
-    }
-  ],
-  "meta": {
-    "total": 10,
-    "page": 1,
-    "limit": 10,
-    "totalPages": 1
-  }
-}
+MINIO_ACCESS_KEY=minio_admin
+MINIO_SECRET_KEY=minio_secure_password_change_in_prod
+MINIO_BUCKET=wp-labs-files
+MAX_FILE_SIZE=10485760
 ```
 
-## Примеры запросов (cURL)
+## API — эндпоинты
 
-**Создать книгу:**
-```bash
-curl -X POST http://localhost:4200/books \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Мастер и Маргарита", "author": "Михаил Булгаков", "description": "Роман", "year": 1967}'
-```
+### Аутентификация
+| Метод | URI | Описание |
+|-------|-----|----------|
+| POST | /auth/register | Регистрация |
+| POST | /auth/login | Вход (устанавливает cookies) |
+| POST | /auth/refresh | Обновление токенов |
+| GET  | /auth/whoami | Текущий пользователь |
+| POST | /auth/logout | Выход |
+| POST | /auth/logout-all | Выход со всех устройств |
+| POST | /auth/forgot-password | Запрос сброса пароля |
+| POST | /auth/reset-password | Сброс пароля |
+| GET  | /auth/oauth/yandex | OAuth через Яндекс |
 
-**Список с пагинацией:**
-```bash
-curl "http://localhost:4200/books?page=1&limit=5"
-```
+### Книги (требуется авторизация)
+| Метод | URI | Описание |
+|-------|-----|----------|
+| GET    | /books | Список книг (пагинация) |
+| GET    | /books/:id | Книга по ID |
+| POST   | /books | Создать книгу |
+| PUT    | /books/:id | Полное обновление |
+| PATCH  | /books/:id | Частичное обновление |
+| DELETE | /books/:id | Soft Delete |
 
-**Получить по ID:**
-```bash
-curl http://localhost:4200/books/<uuid>
-```
+### Файлы (требуется авторизация)
+| Метод | URI | Описание |
+|-------|-----|----------|
+| POST   | /files | Загрузка файла (multipart/form-data, поле `file`) |
+| GET    | /files/:fileId | Скачивание файла (поток) |
+| DELETE | /files/:fileId | Soft Delete + удаление из MinIO |
 
-**Полное обновление (PUT):**
-```bash
-curl -X PUT http://localhost:4200/books/<uuid> \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Новое название", "author": "Автор", "description": "Описание", "year": 2000}'
-```
-
-**Частичное обновление (PATCH):**
-```bash
-curl -X PATCH http://localhost:4200/books/<uuid> \
-  -H "Content-Type: application/json" \
-  -d '{"year": 2001}'
-```
-
-**Мягкое удаление:**
-```bash
-curl -X DELETE http://localhost:4200/books/<uuid>
-```
-
-## Миграции
-
-Миграции встроены в бинарник (через Go embed) и применяются автоматически при старте. Файлы миграций находятся в директории [`migrations/`](migrations/).
-
-## Мягкое удаление
-
-При `DELETE /books/:id` запись не удаляется физически — устанавливается поле `deleted_at`. Такие записи не возвращаются в `GET /books` и `GET /books/:id` (возвращается `404`).
+### Профиль (требуется авторизация)
+| Метод | URI | Описание |
+|-------|-----|----------|
+| GET  | /profile | Текущий профиль |
+| POST | /profile | Обновление профиля (displayName, bio, avatarFileId) |

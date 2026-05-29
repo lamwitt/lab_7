@@ -27,6 +27,13 @@ type Config struct {
 	RedisPort     string
 	RedisPassword string
 	CacheTTL      int
+
+	MinioEndpoint  string
+	MinioAccessKey string
+	MinioSecretKey string
+	MinioBucket    string
+	MinioUseSSL    bool
+	MaxFileSize    int64
 }
 
 func Load() *Config {
@@ -50,6 +57,13 @@ func Load() *Config {
 		RedisPort:     getEnv("REDIS_PORT", "6379"),
 		RedisPassword: getEnv("REDIS_PASSWORD", ""),
 		CacheTTL:      getEnvInt("CACHE_TTL_DEFAULT", 300),
+
+		MinioEndpoint:  getEnv("MINIO_ENDPOINT", "localhost:9000"),
+		MinioAccessKey: getEnv("MINIO_ACCESS_KEY", "minio_admin"),
+		MinioSecretKey: getEnv("MINIO_SECRET_KEY", "minio_password"),
+		MinioBucket:    getEnv("MINIO_BUCKET", "wp-labs-files"),
+		MinioUseSSL:    getEnv("MINIO_USE_SSL", "false") == "true",
+		MaxFileSize:    int64(getEnvInt("MAX_FILE_SIZE", 10485760)),
 	}
 }
 

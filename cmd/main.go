@@ -1,6 +1,6 @@
-// @title           Books API
+﻿// @title           Books API
 // @version         1.0
-// @description     REST API для управления каталогом книг с JWT-аутентификацией и OAuth 2.0 (Yandex).
+// @description     REST API для управления каталогом книг с JWT-аутентификацией, OAuth 2.0 (Yandex) и хранением файлов в MinIO.
 // @host            localhost:4200
 // @BasePath        /
 
@@ -26,6 +26,7 @@ import (
 	"books-api/internal/database"
 	"books-api/internal/repository"
 	"books-api/internal/service"
+	"books-api/internal/storage"
 )
 
 func main() {
@@ -44,19 +45,32 @@ func main() {
 
 	cacheSvc := cache.NewCacheService(cfg)
 
+	minioStore, err := storage.NewMinioStorage(cfg)
+	if err != nil {
+		log.Fatalf("Failed to connect to MinIO: %v", err)
+	}
+
 	userRepo := repository.NewUserRepository(db)
 	tokenRepo := repository.NewTokenRepository(db)
 	bookRepo := repository.NewBookRepository(db)
+	fileRepo := repository.NewFileRepository(db)
 
 	authSvc := service.NewAuthService(userRepo, tokenRepo, cfg, cacheSvc)
 	bookSvc := service.NewBookService(bookRepo, cacheSvc, cfg)
+	fileSvc := service.NewFileService(fileRepo, minioStore, cacheSvc, cfg)
+	profileSvc := service.NewProfileService(userRepo, fileSvc, cacheSvc)
 
 	authCtrl := controller.NewAuthController(authSvc, cfg)
 	bookCtrl := controller.NewBookController(bookSvc, authSvc)
+	fileCtrl := controller.NewFileController(fileSvc, authSvc)
+	profileCtrl := controller.NewProfileController(profileSvc, authSvc)
 
 	r := gin.Default()
+	controller.RegisterFrontendRoutes(r)
 	authCtrl.RegisterRoutes(r)
 	bookCtrl.RegisterRoutes(r)
+	fileCtrl.RegisterRoutes(r)
+	profileCtrl.RegisterRoutes(r)
 
 	if cfg.SwaggerEnabled {
 		r.GET("/api/docs/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
